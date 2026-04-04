@@ -1,8 +1,11 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
-import { Bell } from "lucide-react";
+import { Bell, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { clinicalAlerts } from "@/data/mockData";
+import { useAuth } from "@/hooks/useAuth";
+import { AIChatAssistant } from "@/components/AIChatAssistant";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -11,6 +14,7 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, title }: AppLayoutProps) {
   const unacknowledgedCount = clinicalAlerts.filter((a) => !a.acknowledged).length;
+  const { profile, signOut } = useAuth();
 
   return (
     <SidebarProvider>
@@ -34,13 +38,20 @@ export function AppLayout({ children, title }: AppLayoutProps) {
                 )}
               </div>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                <span className="text-xs font-bold text-primary-foreground">AV</span>
+                <span className="text-xs font-bold text-primary-foreground">
+                  {profile?.full_name?.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() || "DR"}
+                </span>
               </div>
+              <span className="text-sm hidden md:inline">{profile?.full_name}</span>
+              <Button variant="ghost" size="icon" onClick={signOut} title="Logout">
+                <LogOut className="h-4 w-4" />
+              </Button>
             </div>
           </header>
           <main className="flex-1 overflow-auto p-6">{children}</main>
         </div>
       </div>
+      <AIChatAssistant />
     </SidebarProvider>
   );
 }
