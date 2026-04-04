@@ -154,7 +154,7 @@ export function AIChatAssistant() {
             </div>
           </div>
         ))}
-        {loading && !assistantContent && (
+        {loading && messages[messages.length - 1]?.role === "user" && (
           <div className="flex justify-start">
             <div className="bg-muted rounded-lg px-3 py-2">
               <Loader2 className="h-4 w-4 animate-spin" />
