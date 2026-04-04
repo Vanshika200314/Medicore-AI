@@ -75,6 +75,25 @@ export function AIChatAssistant() {
   const streamChat = useCallback(
     async (allMessages: Msg[]) => {
       const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+
+      // Build dashboard context from mock data to keep AI in sync with what the doctor sees
+      const dashboardContext = {
+        patients: patients.map(p => ({
+          id: p.id, name: p.name, age: p.age, gender: p.gender, bloodType: p.bloodType,
+          phone: p.phone, email: p.email, condition: p.condition, riskLevel: p.riskLevel,
+          medications: p.medications, history: p.history, lastVisit: p.lastVisit,
+        })),
+        appointments: appointments.map(a => ({
+          id: a.id, patientId: a.patientId, patientName: a.patientName,
+          date: a.date, time: a.time, type: a.type, status: a.status, notes: a.notes,
+        })),
+        alerts: clinicalAlerts.map(a => ({
+          id: a.id, patientId: a.patientId, patientName: a.patientName,
+          type: a.type, message: a.message, acknowledged: a.acknowledged,
+        })),
+        riskPredictions: riskPredictions,
+      };
+
       const resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
@@ -83,6 +102,7 @@ export function AIChatAssistant() {
         },
         body: JSON.stringify({
           messages: allMessages.map((m) => ({ role: m.role, content: m.content })),
+          dashboardContext,
         }),
       });
 
