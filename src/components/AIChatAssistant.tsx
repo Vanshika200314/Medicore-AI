@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
+import { patients, appointments, clinicalAlerts, riskPredictions } from "@/data/mockData";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
