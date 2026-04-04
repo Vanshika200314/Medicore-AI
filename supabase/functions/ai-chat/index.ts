@@ -12,7 +12,7 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages, action, payload } = await req.json();
+    const { messages, action, payload, dashboardContext } = await req.json();
 
     const authHeader = req.headers.get("Authorization") ?? "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -90,6 +90,7 @@ serve(async (req) => {
 
     // Fetch doctor context
     let contextBlock = "";
+    // Build context from DB first, fallback to client-provided dashboardContext
     if (user) {
       const { data: doctor } = await adminClient
         .from("doctors")
@@ -97,76 +98,102 @@ serve(async (req) => {
         .eq("user_id", user.id)
         .single();
 
+      // Try DB patients first
+      let patientsInfo = "";
+      let apptInfo = "";
+      let alertInfo = "";
+      let riskInfo = "";
+      let patientCount = 0;
+      let apptCount = 0;
+      let alertCount = 0;
+
       if (doctor) {
-        // Fetch doctor's patients summary
-        const { data: patients } = await adminClient
+        const { data: dbPatients } = await adminClient
           .from("patients")
-          .select(
-            "id, full_name, patient_code, age, gender, condition, risk_level, blood_type, phone, email"
-          )
+          .select("id, full_name, patient_code, age, gender, condition, risk_level, blood_type, phone, email")
           .eq("doctor_id", doctor.id)
           .limit(50);
 
-        // Fetch upcoming appointments
-        const today = new Date().toISOString().split("T")[0];
-        const { data: appointments } = await adminClient
-          .from("appointments")
-          .select(
-            "id, appointment_date, appointment_time, type, status, patient_id, notes"
-          )
-          .eq("doctor_id", doctor.id)
-          .gte("appointment_date", today)
-          .order("appointment_date", { ascending: true })
-          .limit(20);
+        patientCount = dbPatients?.length || 0;
 
-        // Fetch recent alerts
-        const { data: alerts } = await adminClient
-          .from("clinical_alerts")
-          .select("id, type, message, patient_id, acknowledged, created_at")
-          .eq("doctor_id", doctor.id)
-          .eq("acknowledged", false)
-          .order("created_at", { ascending: false })
-          .limit(10);
+        if (patientCount > 0) {
+          // Use real DB data
+          const patientMap: Record<string, any> = {};
+          dbPatients?.forEach((p) => (patientMap[p.id] = p));
 
-        // Build patient lookup for appointments
-        const patientMap: Record<string, any> = {};
-        patients?.forEach((p) => (patientMap[p.id] = p));
+          patientsInfo = dbPatients!
+            .map((p) => `- ${p.full_name} (${p.patient_code}): Age ${p.age || "N/A"}, ${p.gender || "N/A"}, Condition: ${p.condition || "None"}, Risk: ${p.risk_level || "Low"}, Blood: ${p.blood_type || "N/A"}, Phone: ${p.phone || "N/A"}, Email: ${p.email || "N/A"}`)
+            .join("\n");
 
-        const patientsInfo = patients
-          ?.map(
-            (p) =>
-              `- ${p.full_name} (${p.patient_code}): Age ${p.age || "N/A"}, ${p.gender || "N/A"}, Condition: ${p.condition || "None"}, Risk: ${p.risk_level || "Low"}, Blood: ${p.blood_type || "N/A"}, Phone: ${p.phone || "N/A"}`
-          )
-          .join("\n");
+          const today = new Date().toISOString().split("T")[0];
+          const { data: dbAppts } = await adminClient
+            .from("appointments")
+            .select("id, appointment_date, appointment_time, type, status, patient_id, notes")
+            .eq("doctor_id", doctor.id)
+            .gte("appointment_date", today)
+            .order("appointment_date", { ascending: true })
+            .limit(20);
 
-        const apptInfo = appointments
-          ?.map((a) => {
+          apptCount = dbAppts?.length || 0;
+          apptInfo = dbAppts?.map((a) => {
             const pName = patientMap[a.patient_id]?.full_name || "Unknown";
             return `- [${a.id}] ${a.appointment_date} ${a.appointment_time} | ${a.type} | ${a.status} | Patient: ${pName} (${a.patient_id})`;
-          })
-          .join("\n");
+          }).join("\n") || "";
 
-        const alertInfo = alerts
-          ?.map((a) => {
+          const { data: dbAlerts } = await adminClient
+            .from("clinical_alerts")
+            .select("id, type, message, patient_id, acknowledged, created_at")
+            .eq("doctor_id", doctor.id)
+            .eq("acknowledged", false)
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+          alertCount = dbAlerts?.length || 0;
+          alertInfo = dbAlerts?.map((a) => {
             const pName = patientMap[a.patient_id]?.full_name || "Unknown";
             return `- [${a.type.toUpperCase()}] ${a.message} | Patient: ${pName}`;
-          })
-          .join("\n");
+          }).join("\n") || "";
+        }
+      }
 
-        contextBlock = `
---- DOCTOR CONTEXT ---
-Doctor: ${user.user_metadata?.full_name || user.email} | Specialty: ${doctor.specialty}
+      // Fallback: use dashboardContext sent from the client (mock data shown on dashboard)
+      if (patientCount === 0 && dashboardContext) {
+        const dc = dashboardContext;
+        patientCount = dc.patients?.length || 0;
+        patientsInfo = dc.patients?.map((p: any) =>
+          `- ${p.name} (${p.id}): Age ${p.age}, ${p.gender}, Condition: ${p.condition}, Risk: ${p.riskLevel}, Blood: ${p.bloodType}, Phone: ${p.phone}, Email: ${p.email}, Medications: ${p.medications?.join(", ") || "None"}, History: ${p.history?.join("; ") || "None"}, Last Visit: ${p.lastVisit || "N/A"}`
+        ).join("\n") || "";
 
-PATIENTS (${patients?.length || 0}):
+        apptCount = dc.appointments?.length || 0;
+        apptInfo = dc.appointments?.map((a: any) =>
+          `- [${a.id}] ${a.date} ${a.time} | ${a.type} | ${a.status} | Patient: ${a.patientName} (${a.patientId})${a.notes ? ` | Notes: ${a.notes}` : ""}`
+        ).join("\n") || "";
+
+        alertCount = dc.alerts?.length || 0;
+        alertInfo = dc.alerts?.filter((a: any) => !a.acknowledged).map((a: any) =>
+          `- [${a.type.toUpperCase()}] ${a.message} | Patient: ${a.patientName}`
+        ).join("\n") || "";
+
+        riskInfo = dc.riskPredictions?.map((r: any) =>
+          `- Patient ${r.patientId}: ${r.disease} — ${r.probability}% probability (${r.category} risk)`
+        ).join("\n") || "";
+      }
+
+      const specialty = doctor?.specialty || "General Medicine";
+      contextBlock = `
+--- DOCTOR CONTEXT (THIS IS THE ONLY TRUTH — DO NOT INVENT DATA) ---
+Doctor: ${user.user_metadata?.full_name || user.email} | Specialty: ${specialty}
+
+PATIENTS (${patientCount}):
 ${patientsInfo || "No patients yet."}
 
-UPCOMING APPOINTMENTS (${appointments?.length || 0}):
+UPCOMING APPOINTMENTS (${apptCount}):
 ${apptInfo || "No upcoming appointments."}
 
-UNACKNOWLEDGED ALERTS (${alerts?.length || 0}):
+UNACKNOWLEDGED ALERTS (${alertCount}):
 ${alertInfo || "No pending alerts."}
+${riskInfo ? `\nRISK PREDICTIONS:\n${riskInfo}` : ""}
 --- END CONTEXT ---`;
-      }
     }
 
     const systemPrompt = `You are MediCore AI — an intelligent clinical decision support assistant embedded in a healthcare platform for doctors.
