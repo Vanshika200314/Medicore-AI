@@ -12,6 +12,7 @@ import Appointments from "./pages/Appointments";
 import Alerts from "./pages/Alerts";
 import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
+import ModelEvaluation from "./pages/ModelEvaluation";
 import DoctorLogin from "./pages/DoctorLogin";
 import PatientLogin from "./pages/PatientLogin";
 import PatientPortal from "./pages/PatientPortal";
