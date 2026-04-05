@@ -12,6 +12,7 @@ import Appointments from "./pages/Appointments";
 import Alerts from "./pages/Alerts";
 import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
+import ModelEvaluation from "./pages/ModelEvaluation";
 import DoctorLogin from "./pages/DoctorLogin";
 import PatientLogin from "./pages/PatientLogin";
 import PatientPortal from "./pages/PatientPortal";
@@ -39,6 +40,7 @@ const App = () => (
             <Route path="/alerts" element={<ProtectedRoute requiredRole="doctor"><Alerts /></ProtectedRoute>} />
             <Route path="/analytics" element={<ProtectedRoute requiredRole="doctor"><Analytics /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute requiredRole="doctor"><Reports /></ProtectedRoute>} />
+            <Route path="/model-evaluation" element={<ProtectedRoute requiredRole="doctor"><ModelEvaluation /></ProtectedRoute>} />
 
             {/* Patient routes */}
             <Route path="/patient-portal" element={<ProtectedRoute requiredRole="patient"><PatientPortal /></ProtectedRoute>} />

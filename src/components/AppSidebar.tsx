@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   FileText,
   Heart,
+  Brain,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -32,6 +33,7 @@ const mainItems = [
 
 const clinicalItems = [
   { title: "Analytics", url: "/analytics", icon: Activity },
+  { title: "AI Evaluation", url: "/model-evaluation", icon: Brain },
   { title: "Reports", url: "/reports", icon: FileText },
 ];
 
