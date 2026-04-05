@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -17,7 +17,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
-import { patients, appointments, clinicalAlerts, riskPredictions } from "@/data/mockData";
+import { buildDashboardContext } from "@/components/ai-chat/dashboardContext";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -65,8 +65,23 @@ export function AIChatAssistant() {
   const [loading, setLoading] = useState(false);
   const [sendingReminder, setSendingReminder] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { user } = useAuth();
+  const { session } = useAuth();
   const { toast } = useToast();
+  const dashboardContext = useMemo(() => buildDashboardContext(), []);
+  const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+
+  const getFunctionHeaders = useCallback(() => {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    };
+
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+
+    return headers;
+  }, [session?.access_token]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight);
@@ -74,32 +89,9 @@ export function AIChatAssistant() {
 
   const streamChat = useCallback(
     async (allMessages: Msg[]) => {
-      const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
-
-      // Build dashboard context from mock data to keep AI in sync with what the doctor sees
-      const dashboardContext = {
-        patients: patients.map(p => ({
-          id: p.id, name: p.name, age: p.age, gender: p.gender, bloodType: p.bloodType,
-          phone: p.phone, email: p.email, condition: p.condition, riskLevel: p.riskLevel,
-          medications: p.medications, history: p.history, lastVisit: p.lastVisit,
-        })),
-        appointments: appointments.map(a => ({
-          id: a.id, patientId: a.patientId, patientName: a.patientName,
-          date: a.date, time: a.time, type: a.type, status: a.status, notes: a.notes,
-        })),
-        alerts: clinicalAlerts.map(a => ({
-          id: a.id, patientId: a.patientId, patientName: a.patientName,
-          type: a.type, message: a.message, acknowledged: a.acknowledged,
-        })),
-        riskPredictions: riskPredictions,
-      };
-
       const resp = await fetch(CHAT_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        headers: getFunctionHeaders(),
         body: JSON.stringify({
           messages: allMessages.map((m) => ({ role: m.role, content: m.content })),
           dashboardContext,
@@ -116,7 +108,7 @@ export function AIChatAssistant() {
 
       return resp.body;
     },
-    []
+    [CHAT_URL, dashboardContext, getFunctionHeaders]
   );
 
   const processStream = useCallback(
@@ -204,13 +196,9 @@ export function AIChatAssistant() {
     const key = `${reminder.patientId}-${reminder.appointmentId}`;
     setSendingReminder(key);
     try {
-      const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
       const resp = await fetch(CHAT_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        headers: getFunctionHeaders(),
         body: JSON.stringify({
           action: "send-reminder",
           payload: {
@@ -218,6 +206,7 @@ export function AIChatAssistant() {
             appointmentId: reminder.appointmentId,
           },
           messages: [],
+          dashboardContext,
         }),
       });
       const data = await resp.json();

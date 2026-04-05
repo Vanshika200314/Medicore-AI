@@ -53,7 +53,30 @@ serve(async (req) => {
         .eq("id", appointmentId)
         .single();
 
-      if (!patient || !appt) {
+      const dashboardPatient = Array.isArray(dashboardContext?.patients)
+        ? dashboardContext.patients.find((entry: { id: string }) => entry.id === patientId)
+        : null;
+      const dashboardAppointment = Array.isArray(dashboardContext?.appointments)
+        ? dashboardContext.appointments.find((entry: { id: string }) => entry.id === appointmentId)
+        : null;
+
+      const resolvedPatient = patient ?? (dashboardPatient
+        ? {
+            full_name: dashboardPatient.name,
+            phone: dashboardPatient.phone,
+            email: dashboardPatient.email,
+          }
+        : null);
+
+      const resolvedAppointment = appt ?? (dashboardAppointment
+        ? {
+            appointment_date: dashboardAppointment.date,
+            appointment_time: dashboardAppointment.time,
+            type: dashboardAppointment.type,
+          }
+        : null);
+
+      if (!resolvedPatient || !resolvedAppointment) {
         return new Response(
           JSON.stringify({ error: "Patient or appointment not found" }),
           {
@@ -65,16 +88,16 @@ serve(async (req) => {
 
       // In production you'd integrate Twilio/SMS here.
       // For now we log and return success to demonstrate the flow.
-      const reminderMsg = `Hi ${patient.full_name}, this is a reminder for your ${appt.type} appointment on ${appt.appointment_date} at ${appt.appointment_time}. – MediCore`;
+      const reminderMsg = `Hi ${resolvedPatient.full_name}, this is a reminder for your ${resolvedAppointment.type} appointment on ${resolvedAppointment.appointment_date} at ${resolvedAppointment.appointment_time}. – MediCore`;
 
       console.log(
-        `[REMINDER] To: ${patient.phone || patient.email} | Message: ${reminderMsg}`
+        `[REMINDER] To: ${resolvedPatient.phone || resolvedPatient.email} | Message: ${reminderMsg}`
       );
 
       return new Response(
         JSON.stringify({
           success: true,
-          message: `Reminder sent to ${patient.full_name} (${patient.phone || patient.email || "no contact"})`,
+          message: `Reminder sent to ${resolvedPatient.full_name} (${resolvedPatient.phone || resolvedPatient.email || "no contact"})`,
           reminder: reminderMsg,
         }),
         {
@@ -90,12 +113,14 @@ serve(async (req) => {
 
     // Fetch doctor context from the exact same data shown in the dashboard UI
     let contextBlock = "";
-    if (user) {
-      const { data: doctor } = await adminClient
-        .from("doctors")
-        .select("specialty")
-        .eq("user_id", user.id)
-        .single();
+    if (user || dashboardContext) {
+      const { data: doctor } = user
+        ? await adminClient
+            .from("doctors")
+            .select("specialty")
+            .eq("user_id", user.id)
+            .single()
+        : { data: null };
 
       const specialty = doctor?.specialty || "General Medicine";
       const dc = dashboardContext ?? {};
@@ -136,7 +161,7 @@ serve(async (req) => {
 
       contextBlock = `
 --- DOCTOR DASHBOARD CONTEXT (AUTHORITATIVE SOURCE OF TRUTH) ---
-Doctor: ${user.user_metadata?.full_name || user.email} | Specialty: ${specialty}
+Doctor: ${user?.user_metadata?.full_name || user?.email || "Current Doctor"} | Specialty: ${specialty}
 
 PATIENTS (${patientCount}):
 ${patientsInfo || "No patients shown in the dashboard."}
