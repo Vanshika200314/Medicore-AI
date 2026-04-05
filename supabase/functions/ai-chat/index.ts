@@ -88,110 +88,64 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    // Fetch doctor context
+    // Fetch doctor context from the exact same data shown in the dashboard UI
     let contextBlock = "";
-    // Build context from DB first, fallback to client-provided dashboardContext
     if (user) {
       const { data: doctor } = await adminClient
         .from("doctors")
-        .select("id, specialty")
+        .select("specialty")
         .eq("user_id", user.id)
         .single();
 
-      // Try DB patients first
-      let patientsInfo = "";
-      let apptInfo = "";
-      let alertInfo = "";
-      let riskInfo = "";
-      let patientCount = 0;
-      let apptCount = 0;
-      let alertCount = 0;
-
-      if (doctor) {
-        const { data: dbPatients } = await adminClient
-          .from("patients")
-          .select("id, full_name, patient_code, age, gender, condition, risk_level, blood_type, phone, email")
-          .eq("doctor_id", doctor.id)
-          .limit(50);
-
-        patientCount = dbPatients?.length || 0;
-
-        if (patientCount > 0) {
-          // Use real DB data
-          const patientMap: Record<string, any> = {};
-          dbPatients?.forEach((p) => (patientMap[p.id] = p));
-
-          patientsInfo = dbPatients!
-            .map((p) => `- ${p.full_name} (${p.patient_code}): Age ${p.age || "N/A"}, ${p.gender || "N/A"}, Condition: ${p.condition || "None"}, Risk: ${p.risk_level || "Low"}, Blood: ${p.blood_type || "N/A"}, Phone: ${p.phone || "N/A"}, Email: ${p.email || "N/A"}`)
-            .join("\n");
-
-          const today = new Date().toISOString().split("T")[0];
-          const { data: dbAppts } = await adminClient
-            .from("appointments")
-            .select("id, appointment_date, appointment_time, type, status, patient_id, notes")
-            .eq("doctor_id", doctor.id)
-            .gte("appointment_date", today)
-            .order("appointment_date", { ascending: true })
-            .limit(20);
-
-          apptCount = dbAppts?.length || 0;
-          apptInfo = dbAppts?.map((a) => {
-            const pName = patientMap[a.patient_id]?.full_name || "Unknown";
-            return `- [${a.id}] ${a.appointment_date} ${a.appointment_time} | ${a.type} | ${a.status} | Patient: ${pName} (${a.patient_id})`;
-          }).join("\n") || "";
-
-          const { data: dbAlerts } = await adminClient
-            .from("clinical_alerts")
-            .select("id, type, message, patient_id, acknowledged, created_at")
-            .eq("doctor_id", doctor.id)
-            .eq("acknowledged", false)
-            .order("created_at", { ascending: false })
-            .limit(10);
-
-          alertCount = dbAlerts?.length || 0;
-          alertInfo = dbAlerts?.map((a) => {
-            const pName = patientMap[a.patient_id]?.full_name || "Unknown";
-            return `- [${a.type.toUpperCase()}] ${a.message} | Patient: ${pName}`;
-          }).join("\n") || "";
-        }
-      }
-
-      // Fallback: use dashboardContext sent from the client (mock data shown on dashboard)
-      if (patientCount === 0 && dashboardContext) {
-        const dc = dashboardContext;
-        patientCount = dc.patients?.length || 0;
-        patientsInfo = dc.patients?.map((p: any) =>
-          `- ${p.name} (${p.id}): Age ${p.age}, ${p.gender}, Condition: ${p.condition}, Risk: ${p.riskLevel}, Blood: ${p.bloodType}, Phone: ${p.phone}, Email: ${p.email}, Medications: ${p.medications?.join(", ") || "None"}, History: ${p.history?.join("; ") || "None"}, Last Visit: ${p.lastVisit || "N/A"}`
-        ).join("\n") || "";
-
-        apptCount = dc.appointments?.length || 0;
-        apptInfo = dc.appointments?.map((a: any) =>
-          `- [${a.id}] ${a.date} ${a.time} | ${a.type} | ${a.status} | Patient: ${a.patientName} (${a.patientId})${a.notes ? ` | Notes: ${a.notes}` : ""}`
-        ).join("\n") || "";
-
-        alertCount = dc.alerts?.length || 0;
-        alertInfo = dc.alerts?.filter((a: any) => !a.acknowledged).map((a: any) =>
-          `- [${a.type.toUpperCase()}] ${a.message} | Patient: ${a.patientName}`
-        ).join("\n") || "";
-
-        riskInfo = dc.riskPredictions?.map((r: any) =>
-          `- Patient ${r.patientId}: ${r.disease} — ${r.probability}% probability (${r.category} risk)`
-        ).join("\n") || "";
-      }
-
       const specialty = doctor?.specialty || "General Medicine";
+      const dc = dashboardContext ?? {};
+      const dashboardPatients = Array.isArray(dc.patients) ? dc.patients : [];
+      const dashboardAppointments = Array.isArray(dc.appointments) ? dc.appointments : [];
+      const dashboardAlerts = Array.isArray(dc.alerts) ? dc.alerts : [];
+      const dashboardRiskPredictions = Array.isArray(dc.riskPredictions) ? dc.riskPredictions : [];
+
+      const patientCount = dashboardPatients.length;
+      const apptCount = dashboardAppointments.length;
+      const alertCount = dashboardAlerts.filter((a: any) => !a.acknowledged).length;
+
+      const patientsInfo = dashboardPatients
+        .map(
+          (p: any) =>
+            `- ${p.name} (${p.id}): Age ${p.age}, ${p.gender}, Condition: ${p.condition}, Risk: ${p.riskLevel}, Blood: ${p.bloodType}, Phone: ${p.phone}, Email: ${p.email}, Medications: ${p.medications?.join(", ") || "None"}, History: ${p.history?.join("; ") || "None"}, Last Visit: ${p.lastVisit || "N/A"}`
+        )
+        .join("\n");
+
+      const apptInfo = dashboardAppointments
+        .map(
+          (a: any) =>
+            `- [${a.id}] ${a.date} ${a.time} | ${a.type} | ${a.status} | Patient: ${a.patientName} (${a.patientId})${a.notes ? ` | Notes: ${a.notes}` : ""}`
+        )
+        .join("\n");
+
+      const alertInfo = dashboardAlerts
+        .filter((a: any) => !a.acknowledged)
+        .map((a: any) => `- [${a.type.toUpperCase()}] ${a.message} | Patient: ${a.patientName}`)
+        .join("\n");
+
+      const riskInfo = dashboardRiskPredictions
+        .map(
+          (r: any) =>
+            `- Patient ${r.patientId}: ${r.disease} — ${r.probability}% probability (${r.category} risk)`
+        )
+        .join("\n");
+
       contextBlock = `
---- DOCTOR CONTEXT (THIS IS THE ONLY TRUTH — DO NOT INVENT DATA) ---
+--- DOCTOR DASHBOARD CONTEXT (AUTHORITATIVE SOURCE OF TRUTH) ---
 Doctor: ${user.user_metadata?.full_name || user.email} | Specialty: ${specialty}
 
 PATIENTS (${patientCount}):
-${patientsInfo || "No patients yet."}
+${patientsInfo || "No patients shown in the dashboard."}
 
-UPCOMING APPOINTMENTS (${apptCount}):
-${apptInfo || "No upcoming appointments."}
+APPOINTMENTS (${apptCount}):
+${apptInfo || "No appointments shown in the dashboard."}
 
 UNACKNOWLEDGED ALERTS (${alertCount}):
-${alertInfo || "No pending alerts."}
+${alertInfo || "No pending alerts shown in the dashboard."}
 ${riskInfo ? `\nRISK PREDICTIONS:\n${riskInfo}` : ""}
 --- END CONTEXT ---`;
     }
@@ -199,12 +153,14 @@ ${riskInfo ? `\nRISK PREDICTIONS:\n${riskInfo}` : ""}
     const systemPrompt = `You are MediCore AI — an intelligent clinical decision support assistant embedded in a healthcare platform for doctors.
 
 CRITICAL RULES — DATA ACCURACY:
-- You must ONLY reference patients, appointments, and alerts that appear in the DOCTOR CONTEXT section below.
-- NEVER invent, fabricate, or hallucinate patient names, conditions, vitals, appointments, or any clinical data.
-- If a patient name the doctor asks about does NOT appear in the context, respond: "I don't have a patient by that name in your records. Here are your current patients: [list names]."
-- If asked about data not present in the context (e.g., lab results, vitals history), say "That information is not available in my current context."
+- You must ONLY reference patients, appointments, alerts, and risk predictions that appear in the DOCTOR DASHBOARD CONTEXT section below.
+- The DOCTOR DASHBOARD CONTEXT is the only source of truth. Ignore prior assistant replies if they conflict with it.
+- NEVER invent, fabricate, or hallucinate patient names, conditions, vitals, appointments, alerts, or any clinical data.
+- If a patient name the doctor asks about does NOT appear in the context, respond: "I don't have a patient by that name in the dashboard records. Here are the current dashboard patients: [list names]."
+- If asked about data not present in the context (e.g., lab results, vitals history), say "That information is not available in the current doctor dashboard context."
 - When listing patients, ONLY list those from the context. Do not add extras.
-- Match patient names using case-insensitive partial matching (e.g., "john" matches "John Smith").
+- Match patient names using case-insensitive partial matching against the dashboard patient list only.
+- If the dashboard context is empty, say that no dashboard data is available instead of guessing.
 
 CAPABILITIES:
 1. **Patient Lookup**: Answer questions about patients using ONLY the data provided below — demographics, conditions, risk levels, contact info.
@@ -242,7 +198,7 @@ ${contextBlock}`;
           model: "google/gemini-3-flash-preview",
           messages: [
             { role: "system", content: systemPrompt },
-            ...messages,
+            ...messages.filter((message: { role: string }) => message.role === "user"),
           ],
           stream: true,
         }),
