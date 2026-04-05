@@ -15,6 +15,8 @@ export function buildDashboardContext() {
       medications: patient.medications,
       history: patient.history,
       lastVisit: patient.lastVisit,
+      latestVitals: patient.vitals.length > 0 ? patient.vitals[patient.vitals.length - 1] : null,
+      vitalsHistory: patient.vitals,
     })),
     appointments: appointments.map((appointment) => ({
       id: appointment.id,

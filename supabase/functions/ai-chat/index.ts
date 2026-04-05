@@ -135,8 +135,15 @@ serve(async (req) => {
 
       const patientsInfo = dashboardPatients
         .map(
-          (p: any) =>
-            `- ${p.name} (${p.id}): Age ${p.age}, ${p.gender}, Condition: ${p.condition}, Risk: ${p.riskLevel}, Blood: ${p.bloodType}, Phone: ${p.phone}, Email: ${p.email}, Medications: ${p.medications?.join(", ") || "None"}, History: ${p.history?.join("; ") || "None"}, Last Visit: ${p.lastVisit || "N/A"}`
+          (p: any) => {
+            const latestVitals = p.latestVitals
+              ? `\n    Latest Vitals (${p.latestVitals.date}): Glucose=${p.latestVitals.glucose} mg/dL, BP=${p.latestVitals.systolicBP}/${p.latestVitals.diastolicBP} mmHg, HR=${p.latestVitals.heartRate} bpm, Cholesterol=${p.latestVitals.cholesterol} mg/dL, Weight=${p.latestVitals.weight} kg`
+              : "";
+            const vitalsHistory = Array.isArray(p.vitalsHistory) && p.vitalsHistory.length > 0
+              ? `\n    Vitals History (${p.vitalsHistory.length} records): ` + p.vitalsHistory.map((v: any) => `${v.date}: Glucose=${v.glucose}, BP=${v.systolicBP}/${v.diastolicBP}, HR=${v.heartRate}, Chol=${v.cholesterol}, Wt=${v.weight}`).join(" | ")
+              : "";
+            return `- ${p.name} (${p.id}): Age ${p.age}, ${p.gender}, Condition: ${p.condition}, Risk: ${p.riskLevel}, Blood: ${p.bloodType}, Phone: ${p.phone}, Email: ${p.email}, Medications: ${p.medications?.join(", ") || "None"}, History: ${p.history?.join("; ") || "None"}, Last Visit: ${p.lastVisit || "N/A"}${latestVitals}${vitalsHistory}`;
+          }
         )
         .join("\n");
 
