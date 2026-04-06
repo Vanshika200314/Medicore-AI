@@ -215,6 +215,50 @@ export type Database = {
           },
         ]
       }
+      medicine_reminders: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          days_of_week: string[] | null
+          dosage: string | null
+          id: string
+          medication_name: string
+          patient_id: string
+          phone: string | null
+          reminder_time: string
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          days_of_week?: string[] | null
+          dosage?: string | null
+          id?: string
+          medication_name: string
+          patient_id: string
+          phone?: string | null
+          reminder_time: string
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          days_of_week?: string[] | null
+          dosage?: string | null
+          id?: string
+          medication_name?: string
+          patient_id?: string
+          phone?: string | null
+          reminder_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medicine_reminders_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_medications: {
         Row: {
           active: boolean | null
