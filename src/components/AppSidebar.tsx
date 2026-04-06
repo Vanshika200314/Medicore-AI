@@ -97,7 +97,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         {!collapsed && (
           <div className="rounded-lg bg-sidebar-accent p-3">
-            <p className="text-xs font-medium text-sidebar-accent-foreground">Dr. Aisha Verma</p>
+            <p className="text-xs font-medium text-sidebar-accent-foreground">Dr. {profile?.full_name || "Doctor"}</p>
             <p className="text-[10px] text-sidebar-foreground/50">General Medicine</p>
           </div>
         )}
