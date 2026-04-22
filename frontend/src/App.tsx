@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/hooks/useAuth";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { useEffect, useState } from "react";
+
+// Pages
 import Dashboard from "./pages/Dashboard";
 import Patients from "./pages/Patients";
 import PatientDetail from "./pages/PatientDetail";
@@ -20,37 +21,93 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
+const App = () => {
+  const [isAuth, setIsAuth] = useState(false);
+
+  // ✅ Proper auth check
+  useEffect(() => {
+    const checkAuth = () => {
+      setIsAuth(localStorage.getItem("auth") === "true");
+    };
+
+    checkAuth();
+    window.addEventListener("storage", checkAuth);
+
+    return () => {
+      window.removeEventListener("storage", checkAuth);
+    };
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
           <Routes>
-            {/* Auth routes */}
-            <Route path="/doctor-login" element={<DoctorLogin />} />
-            <Route path="/patient-login" element={<PatientLogin />} />
 
-            {/* Doctor routes */}
-            <Route path="/" element={<ProtectedRoute requiredRole="doctor"><Dashboard /></ProtectedRoute>} />
-            <Route path="/patients" element={<ProtectedRoute requiredRole="doctor"><Patients /></ProtectedRoute>} />
-            <Route path="/patients/:id" element={<ProtectedRoute requiredRole="doctor"><PatientDetail /></ProtectedRoute>} />
-            <Route path="/appointments" element={<ProtectedRoute requiredRole="doctor"><Appointments /></ProtectedRoute>} />
-            <Route path="/alerts" element={<ProtectedRoute requiredRole="doctor"><Alerts /></ProtectedRoute>} />
-            <Route path="/analytics" element={<ProtectedRoute requiredRole="doctor"><Analytics /></ProtectedRoute>} />
-            <Route path="/reports" element={<ProtectedRoute requiredRole="doctor"><Reports /></ProtectedRoute>} />
-            <Route path="/model-evaluation" element={<ProtectedRoute requiredRole="doctor"><ModelEvaluation /></ProtectedRoute>} />
+            {/* ✅ DEFAULT ROUTE → ALWAYS LOGIN */}
+            <Route path="/" element={<Navigate to="/doctor-login" />} />
 
-            {/* Patient routes */}
-            <Route path="/patient-portal" element={<ProtectedRoute requiredRole="patient"><PatientPortal /></ProtectedRoute>} />
+            {/* ✅ AUTH ROUTES */}
+            <Route
+              path="/doctor-login"
+              element={!isAuth ? <DoctorLogin /> : <Navigate to="/dashboard" />}
+            />
+            <Route
+              path="/patient-login"
+              element={!isAuth ? <PatientLogin /> : <Navigate to="/dashboard" />}
+            />
 
+            {/* ✅ PROTECTED ROUTES */}
+            <Route
+              path="/dashboard"
+              element={isAuth ? <Dashboard /> : <Navigate to="/doctor-login" />}
+            />
+
+            <Route
+              path="/patients"
+              element={isAuth ? <Patients /> : <Navigate to="/doctor-login" />}
+            />
+            <Route
+              path="/patients/:id"
+              element={isAuth ? <PatientDetail /> : <Navigate to="/doctor-login" />}
+            />
+            <Route
+              path="/appointments"
+              element={isAuth ? <Appointments /> : <Navigate to="/doctor-login" />}
+            />
+            <Route
+              path="/alerts"
+              element={isAuth ? <Alerts /> : <Navigate to="/doctor-login" />}
+            />
+            <Route
+              path="/analytics"
+              element={isAuth ? <Analytics /> : <Navigate to="/doctor-login" />}
+            />
+            <Route
+              path="/reports"
+              element={isAuth ? <Reports /> : <Navigate to="/doctor-login" />}
+            />
+            <Route
+              path="/model-evaluation"
+              element={isAuth ? <ModelEvaluation /> : <Navigate to="/doctor-login" />}
+            />
+
+            {/* Patient Portal */}
+            <Route
+              path="/patient-portal"
+              element={isAuth ? <PatientPortal /> : <Navigate to="/patient-login" />}
+            />
+
+            {/* Fallback */}
             <Route path="*" element={<NotFound />} />
+
           </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;

@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
 import {
   Sidebar,
   SidebarContent,
@@ -42,7 +41,7 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
-  const { profile } = useAuth();
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
   const isActive = (path: string) =>
     path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
 
@@ -97,8 +96,12 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         {!collapsed && (
           <div className="rounded-lg bg-sidebar-accent p-3">
-            <p className="text-xs font-medium text-sidebar-accent-foreground">Dr. {profile?.full_name || "Doctor"}</p>
-            <p className="text-[10px] text-sidebar-foreground/50">General Medicine</p>
+            <p className="text-xs font-medium text-sidebar-accent-foreground">
+  Dr. {user?.fullName || user?.name || "Doctor"}
+</p>
+<p className="text-[10px] text-sidebar-foreground/50">
+  {user?.specialty || "General Medicine"}
+</p>
           </div>
         )}
       </SidebarFooter>

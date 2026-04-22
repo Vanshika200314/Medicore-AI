@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,29 +15,77 @@ export default function DoctorLogin() {
   const [specialty, setSpecialty] = useState("General Medicine");
   const [license, setLicense] = useState("");
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const handleLogout = () => {
+  localStorage.removeItem("auth");
+  localStorage.removeItem("user");
+  navigate("/doctor-login");
+};
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      if (isSignup) {
-        const { error } = await signUp(email, password, fullName, "doctor", { specialty, license });
-        if (error) throw error;
-        toast({ title: "Account created!", description: "Welcome to MediCore, Doctor." });
-      } else {
-        const { error } = await signIn(email, password);
-        if (error) throw error;
+  const handleSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+
+  try {
+    const storedUser = JSON.parse(localStorage.getItem("doctor") || "null");
+
+    // 🔹 SIGNUP FLOW
+    if (isSignup) {
+      if (!fullName || !email || !password) {
+        throw new Error("Please fill all required fields");
       }
-      navigate("/");
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
-    } finally {
+
+      const newUser = {
+        fullName,
+        email,
+        password,
+        specialty,
+        license,
+        role: "doctor",
+      };
+
+      localStorage.setItem("doctor", JSON.stringify(newUser));
+
+      toast({
+        title: "Account created!",
+        description: "You can now login",
+      });
+
+      setIsSignup(false);
       setLoading(false);
+      return;
     }
-  };
+
+    // 🔹 LOGIN FLOW
+    if (!storedUser) {
+      throw new Error("No account found. Please register first.");
+    }
+
+    if (email === storedUser.email && password === storedUser.password) {
+      localStorage.setItem("auth", "true");
+      localStorage.setItem("user", JSON.stringify(storedUser));
+
+      toast({
+        title: "Login successful!",
+        description: `Welcome Dr. ${storedUser.fullName}`,
+      });
+
+      window.location.href = "/dashboard"; // ✅ FIXED (no reload)
+    } else {
+      throw new Error("Invalid email or password");
+    }
+
+  } catch (err: any) {
+    toast({
+      title: "Error",
+      description: err.message,
+      variant: "destructive",
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">

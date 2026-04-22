@@ -3,7 +3,6 @@ import { patients } from "@/data/mockData";
 import { FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
 import jsPDF from "jspdf";
 import {
   Select,
@@ -15,9 +14,10 @@ import {
 
 export default function Reports() {
   const [selectedPatient, setSelectedPatient] = useState<string>("");
-  const { profile } = useAuth();
   const patient = patients.find((p) => p.id === selectedPatient);
-  const doctorName = profile?.full_name || "Doctor";
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const doctorName = user?.name || "Doctor";
+  const data = patients;
 
   const generateSummary = () => {
     if (!patient) return "";

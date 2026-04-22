@@ -1,0 +1,187 @@
+[33mcommit 80e62fbf31f36c359decfb293d7c5acd5004b2ea[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Saksham1114 <sakshamkumar1109@gmail.com>
+Date:   Mon Apr 6 16:14:13 2026 +0530
+
+    Initial commit - Medicore AI full stack project
+
+[33mcommit adc419de105cda89e6e6d012ec92e8d6eb123735[m
+Merge: 77690309 f7d4781a
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:34:36 2026 +0000
+
+    Enhance medicine reminders
+    
+    Add medicine_reminders table with RLS policies, enable PDF doctor reports, and fix profile access to ensure doctor names display correctly across UI. Includes policy to allow authenticated users to view profiles, and integration for medicine reminders with in-app management.
+    
+    X-Lovable-Edit-ID: edt-83498a81-3660-40ac-a386-2b01118c8b16
+
+[33mcommit f7d4781a59c13fe481f12b17069888190c867177[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:34:18 2026 +0000
+
+    Add medicine reminders table
+
+[33mcommit f202674ca1ffb19573d1687cea8bbc5da2ce4acc[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:33:59 2026 +0000
+
+    Add medicine_reminders table and policies
+
+[33mcommit 43201c247c23044e7deaa69c7be2d4f68930dfe0[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:32:45 2026 +0000
+
+    Changes
+
+[33mcommit 7769030913ec6b82e68fa4a325e94630fa9fc5f2[m
+Merge: a2e2f658 cf91bae4
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:25:05 2026 +0000
+
+    Fix doctor name display
+    
+    Updated sidebar to show the authenticated doctor's real name and updated PDF reports to reflect the registered doctor name. Integrated useAuth profile to render "Dr. {full_name}" in the bottom sidebar and ensured Reports export uses the actual doctor name from the user profile.
+    
+    X-Lovable-Edit-ID: edt-d7a84fb2-0cde-4cff-96a4-e86b64f3af34
+
+[33mcommit cf91bae4833e982a8fcb48716c4b242c55b0db5f[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:24:57 2026 +0000
+
+    Fix sidebar doctor name display
+
+[33mcommit 78fd4d4e8ae986f9f6861b8d30edae01349a5fa1[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:24:56 2026 +0000
+
+    Preceding changes
+
+[33mcommit 8c0b647c108f9d60981b72f77915a90fbe316296[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:24:54 2026 +0000
+
+    Preceding changes
+
+[33mcommit a2e2f65831e4926e9338b2c79866433524d10498[m
+Merge: d78cc7d1 c2cb4805
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:21:24 2026 +0000
+
+    Export clinical reports as PDF with real doctor name
+    
+    Implemented PDF export for clinical reports, using authenticated doctor's name from profile, and integrated in Reports page UI to generate and save PDFs with patient data and doctor attribution. This replaces plain-text reports with a portable, authentic, doctor-named document.
+    
+    X-Lovable-Edit-ID: edt-821fd302-6559-446f-b227-f38d1f9fa099
+
+[33mcommit c2cb48059dd923e2736e0cf7fd8198c79779717e[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:21:10 2026 +0000
+
+    Use real doctor name in reports
+
+[33mcommit d5a3b561db01d32efc3df29450fc42bc0d35500a[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Apr 6 09:20:33 2026 +0000
+
+    PDF reports with doctor name
+
+[33mcommit d78cc7d1b48968836d148302c936f1d1a8790cd4[m
+Merge: eb3d2e2d 6fae32b7
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:28:23 2026 +0000
+
+    Enhance ML evaluation and UI
+    
+    Implement production-ready ML evaluation scaffolding with models, metrics, and visualizations, and integrate a context-aware AI evaluation dashboard into the MediCore frontend. Adds training config, model metrics, feature importance, ROC data, and risk prediction logic. Also introduces ModelEvaluation page wiring and updates to reflect model comparisons and explanations.
+    
+    X-Lovable-Edit-ID: edt-ffd01022-e04d-4d0e-8363-c8c3cc7b79a7
+
+[33mcommit 6fae32b743748574fc9dd950670a0f29ecb60c1b[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:27:48 2026 +0000
+
+    Enhance ML evaluation and UI
+
+[33mcommit b924640ea1f2ee36dcd5d6921337e14369d12f40[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:27:47 2026 +0000
+
+    Preceding changes
+
+[33mcommit 57b15a8c6f83533c4ad72cc949e580869650a38b[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:27:40 2026 +0000
+
+    Enhance ML evaluation suite
+
+[33mcommit 7d223dba2727341da28c00579c735bbe60ec4e2c[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:27:39 2026 +0000
+
+    Preceding changes
+
+[33mcommit e0d37a869fba09c00da7758bdabb5d0336644591[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:26:35 2026 +0000
+
+    Enhance AI evaluation dashboard
+
+[33mcommit eb3d2e2deb23b561f89d595c302dd8941e0a9ae3[m
+Merge: 124214a5 31b4e92f
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:11:04 2026 +0000
+
+    Enhance AI with dashboard data
+    
+    Sync AI chat with doctor dashboard data to answer queries using real patient records, include latest vitals, and render accurate reminders by leveraging dashboard context.
+    
+    X-Lovable-Edit-ID: edt-72a0199d-a62f-4f61-ae04-096a0bd206f6
+
+[33mcommit 31b4e92f34da122e50b71644debf1b0db104afc6[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:10:49 2026 +0000
+
+    Enhance AI chat accuracy
+
+[33mcommit 80275bba71de9cbcd91275729d1b61df15f6e1e2[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:10:37 2026 +0000
+
+    Improve AI chat accuracy
+
+[33mcommit 124214a55fdfd4c6067b4d5a83e0e5738230d1dc[m
+Merge: 28841cb1 ba6e2df7
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:04:41 2026 +0000
+
+    Synchronised AI with dashboard
+    
+    Implemented a dashboard-centric context builder and integrated it into AI chat flow to ensure the AI only references real, doctor-dashboard data for responses and reminders. Added dashboardContext builder and wired usage to frontend and placeholders for backend alignment.
+    
+    X-Lovable-Edit-ID: edt-6b8113e4-3377-47ae-aaa1-b7b5b6812093
+
+[33mcommit ba6e2df75c7e89ae60a8851fbb9cfa591f5ef6b8[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:03:48 2026 +0000
+
+    Enforced dashboard data in AI
+
+[33mcommit f8b40ff06e23cdd009dbdd3f24ac00f56a341b40[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Apr 5 07:01:56 2026 +0000
+
+    Improve AI chat data grounding
+
+[33mcommit 28841cb1fe3696e9e00f53eb911f462bee11d61c[m
+Merge: 581674f6 2fdcc2cf
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Apr 4 15:04:59 2026 +0000
+
+    Sync AI with dashboard data
+    
+    Use dashboard mock data as context for AI responses to ensure consistency with the doctor dashboard, addressing zero DB data and preventing mismatched patient information.
+    
+    X-Lovable-Edit-ID: edt-fff627b8-fbff-4a0f-a0ac-4702e9baeb3f
+
+[33mcommit 2fdcc2cfc2723bf6793abcb1f194f5cf1ebc889e[m
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.

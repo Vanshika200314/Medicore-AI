@@ -1,0 +1,14 @@
+# Query: localStorage.removeItem("auth");
+# ContextLines: 1
+
+2 results - 2 files
+
+frontend\src\components\AppLayout.tsx:
+  20    const handleLogout = () => {
+  21:     lStorage.removeItem("auth");
+  22      localStorage.removeItem("user");
+
+frontend\src\pages\DoctorLogin.tsx:
+  20    const handleLogout = () => {
+  21:   localStorage.removeItem("auth");
+  22    localStorage.removeItem("user");

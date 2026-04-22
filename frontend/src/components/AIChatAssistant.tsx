@@ -7,7 +7,6 @@ import {
   Users, Calendar, AlertTriangle, Sparkles,
   FileText, Activity, Stethoscope, ShieldAlert,
 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
 import { buildDashboardContext } from "@/components/ai-chat/dashboardContext";
@@ -35,19 +34,49 @@ const SMART_ACTIONS = [
   { icon: ShieldAlert, label: "Medication Review", prompt: "Review all patient medications. Are there any potential drug interactions, missing medications based on conditions, or dosage concerns? Be specific with patient names and drug names." },
 ];
 
-function extractReminders(text: string): ReminderData[] {
+function extractReminders(text?: string): ReminderData[] {
+  if (!text) return [];
+
   const regex = /```reminder\s*\n?([\s\S]*?)```/g;
   const results: ReminderData[] = [];
   let match;
+
   while ((match = regex.exec(text)) !== null) {
-    try { results.push(JSON.parse(match[1].trim())); } catch {}
+    try {
+      results.push(JSON.parse(match[1].trim()));
+    } catch {}
   }
+
   return results;
 }
 
-function stripReminderBlocks(text: string): string {
+function stripReminderBlocks(text?: string): string {
+  if (!text) return "";
   return text.replace(/```reminder\s*\n?[\s\S]*?```/g, "").trim();
 }
+const typeMessage = async (text: string, setMessages: any) => {
+  let current = "";
+
+  for (let i = 0; i < text.length; i++) {
+    current += text[i];
+
+    setMessages((prev: any) => {
+      if (!prev.length) return prev; // safety
+
+      const updated = [...prev];
+
+      updated[updated.length - 1] = {
+        ...updated[updated.length - 1],
+        role: "assistant",
+        content: current + "▌",
+      };
+
+      return updated;
+    });
+
+    await new Promise((res) => setTimeout(res, 8)); // smoother speed
+  }
+};
 
 export function AIChatAssistant() {
   const [open, setOpen] = useState(false);
@@ -63,7 +92,9 @@ export function AIChatAssistant() {
   const [sendingReminder, setSendingReminder] = useState<string | null>(null);
   const [showActions, setShowActions] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { session } = useAuth();
+  useEffect(() => {
+  scrollRef.current?.scrollIntoView({ behavior: "smooth" });
+}, [messages]);
   const { toast } = useToast();
 
   const dashboardContext = useMemo(() => {
@@ -89,40 +120,35 @@ export function AIChatAssistant() {
     return { ...ctx, patients: enrichedPatients };
   }, []);
 
-  const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+  const CHAT_URL = "http://127.0.0.1:5000/api/chat";
 
-  const getFunctionHeaders = useCallback(() => {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    };
-    if (session?.access_token) {
-      headers.Authorization = `Bearer ${session.access_token}`;
-    }
-    return headers;
-  }, [session?.access_token]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight);
   }, [messages]);
 
   const streamChat = useCallback(
-    async (allMessages: Msg[]) => {
-      const resp = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: getFunctionHeaders(),
-        body: JSON.stringify({
-          messages: allMessages.map((m) => ({ role: m.role, content: m.content })),
-          dashboardContext,
-        }),
-      });
-      if (resp.status === 429) throw new Error("Rate limit reached. Please try again in a moment.");
-      if (resp.status === 402) throw new Error("AI credits exhausted. Please add funds in workspace settings.");
-      if (!resp.ok || !resp.body) throw new Error("Failed to start stream");
-      return resp.body;
-    },
-    [CHAT_URL, dashboardContext, getFunctionHeaders]
-  );
+  async (allMessages: Msg[]) => {
+    const resp = await fetch(CHAT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messages: allMessages,
+        context: dashboardContext,
+      }),
+    });
+
+    if (!resp.ok) {
+      throw new Error("Server error");
+    }
+
+    const data = await resp.json(); // ✅ FIX
+    return data;
+  },
+  [CHAT_URL, dashboardContext]
+);
 
   const processStream = useCallback(
     async (body: ReadableStream, newMessages: Msg[]) => {
@@ -171,23 +197,69 @@ export function AIChatAssistant() {
   );
 
   const sendMessage = async (text?: string) => {
-    const msgText = text || input.trim();
-    if (!msgText || loading) return;
-    const userMsg: Msg = { role: "user", content: msgText };
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    setInput("");
-    setLoading(true);
-    setShowActions(false);
-    try {
-      const body = await streamChat(newMessages);
-      await processStream(body, newMessages);
-    } catch (err: any) {
-      setMessages((prev) => [...prev, { role: "assistant", content: `⚠️ ${err.message || "Sorry, I encountered an error. Please try again."}` }]);
-    } finally {
-      setLoading(false);
+  const msgText = text || input.trim();
+  if (!msgText || loading) return;
+
+  const userMsg: Msg = { role: "user", content: msgText };
+  const newMessages = [...messages, userMsg];
+
+  setMessages(newMessages);
+  setInput("");
+  setLoading(true);
+
+  try {
+    const res = await fetch("http://127.0.0.1:5000/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messages: newMessages,
+        context: dashboardContext,
+      }),
+    });
+
+    // 🔥 HANDLE BAD RESPONSE
+    if (!res.ok) {
+      throw new Error("Server not responding");
     }
-  };
+
+    const data = await res.json();
+
+    const reply =
+      typeof data?.content === "string"
+        ? data.content
+        : "⚠️ AI did not return a valid response";
+
+    // ✅ STOP LOADER
+    setLoading(false);
+
+    // ✅ ADD EMPTY MESSAGE FOR TYPING
+    setMessages((prev) => [
+      ...prev,
+      { role: "assistant", content: "" },
+    ]);
+
+    // ✅ SMALL DELAY (UX)
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    // ✅ TYPE ANIMATION
+    await typeMessage(reply, setMessages);
+
+  } catch (err: any) {
+    console.error("AI ERROR:", err);
+
+    setLoading(false);
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: `⚠️ ${err?.message || "Error connecting to AI"}`,
+      },
+    ]);
+  }
+};
 
   const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); sendMessage(); };
 
@@ -197,7 +269,9 @@ export function AIChatAssistant() {
     try {
       const resp = await fetch(CHAT_URL, {
         method: "POST",
-        headers: getFunctionHeaders(),
+        headers: {
+        "Content-Type": "application/json",
+        },
         body: JSON.stringify({ action: "send-reminder", payload: { patientId: reminder.patientId, appointmentId: reminder.appointmentId }, messages: [], dashboardContext }),
       });
       const data = await resp.json();
@@ -268,19 +342,22 @@ export function AIChatAssistant() {
       </div>
 
       {/* Smart Actions */}
-      {showActions && messages.length <= 1 && (
-        <div className="p-2 border-b max-h-[140px] overflow-y-auto">
-          <div className="grid grid-cols-2 gap-1.5">
-            {SMART_ACTIONS.map((action, i) => (
-              <button key={i} onClick={() => sendMessage(action.prompt)} disabled={loading}
-                className="flex items-center gap-1.5 px-2 py-1.5 text-xs rounded-md bg-muted hover:bg-accent transition-colors text-left">
-                <action.icon className="h-3.5 w-3.5 text-primary shrink-0" />
-                <span className="truncate">{action.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="p-2 border-b max-h-[140px] overflow-y-auto">
+  <div className="grid grid-cols-2 gap-1.5">
+    {SMART_ACTIONS.map((action, i) => (
+      <button
+        key={i}
+        onClick={() => sendMessage(action.prompt)}
+        disabled={loading}
+        className="flex items-center gap-1.5 px-2 py-1.5 text-xs rounded-md bg-muted hover:bg-muted/80"
+      >
+        <action.icon className="h-3.5 w-3.5 text-primary shrink-0" />
+        <span className="truncate">{action.label}</span>
+      </button>
+    ))}
+  </div>
+</div>
+      
 
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-auto p-3 space-y-3">
@@ -298,6 +375,11 @@ export function AIChatAssistant() {
       <div className="px-3 py-1 text-[9px] text-muted-foreground text-center border-t bg-muted/30">
         ⚕️ AI-assisted insight only — not a medical diagnosis. Always apply clinical judgment.
       </div>
+      {loading && (
+  <div className="text-sm text-muted-foreground px-2 py-1">
+    🤖 AI is thinking...
+  </div>
+)}
 
       {/* Input */}
       <form onSubmit={handleSubmit} className="p-3 border-t flex gap-2">

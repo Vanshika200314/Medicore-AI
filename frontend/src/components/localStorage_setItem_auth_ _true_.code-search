@@ -1,0 +1,9 @@
+# Query: localStorage.setItem("auth", "true");
+# ContextLines: 1
+
+1 result - 1 file
+
+frontend\src\pages\DoctorLogin.tsx:
+  65      if (email === storedUser.email && password === storedUser.password) {
+  66:       localStorage.setIte
+  67        localStorage.setItem("user", JSON.stringify(storedUser));
